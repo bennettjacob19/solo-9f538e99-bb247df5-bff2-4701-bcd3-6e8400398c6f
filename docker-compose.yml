@@ -1,0 +1,27 @@
+services:
+  dedup:
+    build: .
+    image: product-dedup-api:latest
+    container_name: product-dedup
+    ports:
+      - "${DEDUP_PORT:-8000}:8000"
+    environment:
+      DEDUP_DB_PATH: /data/dedup.db
+      # Only used the first time the database is created; later starts ignore it.
+      DEDUP_THRESHOLD: "${DEDUP_THRESHOLD:-1000}"
+    volumes:
+      - dedup-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  dedup-data:
